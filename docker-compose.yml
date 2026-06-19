@@ -1,0 +1,28 @@
+services:
+  # Веб-сервер (наш кастомный образ)
+  web:
+    build: .
+    ports:
+      - "8080:80"  # Хост:8080 -> Контейнер:80
+    depends_on:
+      db:
+        condition: service_healthy  # Ждёт готовности БД перед стартом
+    restart: unless-stopped
+
+  # База данных PostgreSQL
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: devops_user
+      POSTGRES_PASSWORD: devops_pass
+      POSTGRES_DB: devops_db
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data  # Хранение данных БД на хосте
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devops_user -d devops_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
